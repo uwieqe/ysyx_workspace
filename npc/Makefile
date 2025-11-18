@@ -1,7 +1,19 @@
 BUILD_DIR = ./build
 
-PRJ = playground
+PRJ = shift_reg
 MILL = ./mill
+
+VERILATOR = verilator
+VERILATOR_CFLAGS += -MMD --build -cc  \
+				-O3 --x-assign fast --x-initial fast --noassert
+
+TOPNAME ?= top
+OBJ_DIR = $(BUILD_DIR)/obj_dir
+BIN = $(BUILD_DIR)/$(TOPNAME)
+
+# project source
+VSRCS = $(shell find $(abspath $(BUILD_DIR)) -name "*.v" -or -name "*.sv")
+CSRCS = $(shell find $(abspath ./$(PRJ)/csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
 
 test:
 	./mill -i $(PRJ).test
@@ -31,8 +43,12 @@ clean:
 
 .PHONY: test verilog help reformat checkformat clean
 
-sim:
+sim: $(VSRCS) $(CSRCS)
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@echo "Write this Makefile by yourself."
+	@rm -rf $(OBJ_DIR)
+	$(VERILATOR) $(VERILATOR_CFLAGS) \
+		--top-module $(TOPNAME) $^ \
+		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))\
+		--trace-fst
 
 -include ../Makefile
