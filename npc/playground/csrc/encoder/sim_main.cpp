@@ -21,8 +21,8 @@ int main(int argc, char** argv) {
     while(contextp->time() < max_cycles) {
         int sel = rand() & 0b11111111;
         int en = rand() & 0b1;
-        top->io_sel = sel;
-        top->io_en = en;
+        top->io_sw = sel;
+        // top->io_en = en;
         top->eval();
         contextp->timeInc(1); 
         tfp->dump(contextp->time()); // 记录当前时间点的信号状态

@@ -1,6 +1,7 @@
 BUILD_DIR = ./build
 
-PRJ = shift_reg
+PRJ = playground
+MOD = vga
 MILL = ./mill
 
 VERILATOR = verilator
@@ -13,7 +14,7 @@ BIN = $(BUILD_DIR)/$(TOPNAME)
 
 # project source
 VSRCS = $(shell find $(abspath $(BUILD_DIR)) -name "*.v" -or -name "*.sv")
-CSRCS = $(shell find $(abspath ./$(PRJ)/csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
+CSRCS = $(shell find $(abspath ./$(PRJ)/csrc/$(MOD)) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
 
 test:
 	./mill -i $(PRJ).test
@@ -21,10 +22,10 @@ test:
 verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(BUILD_DIR)
-	./mill -i $(PRJ).runMain Elaborate --target-dir $(BUILD_DIR)
+	./mill -i $(PRJ).runMain $(MOD).Elaborate --target-dir $(BUILD_DIR)
 
 help:
-	./mill -i $(PRJ).runMain Elaborate --help
+	./mill -i $(PRJ).runMain $(MOD).Elaborate --help
 
 reformat:
 	./mill -i __.reformat

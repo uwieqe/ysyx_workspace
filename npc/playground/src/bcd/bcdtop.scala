@@ -1,6 +1,5 @@
-package top_bcd
+package bcd
 
-import bcd._
 import encoder._
 
 import chisel3._

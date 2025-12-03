@@ -10,5 +10,5 @@ object Elaborate extends App {
     ).reduce(_ + "," + _)
   )
   
-  circt.stage.ChiselStage.emitSystemVerilogFile(new top_bcd.top(), args, firtoolOptions)
+  circt.stage.ChiselStage.emitSystemVerilogFile(new bcd.top(), args, firtoolOptions)
 }
