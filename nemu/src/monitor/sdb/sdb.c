@@ -17,7 +17,11 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <memory/vaddr.h>
 #include "sdb.h"
+
+#define Mr vaddr_read
+#define Mw vaddr_write
 
 static int is_batch_mode = false;
 
@@ -47,6 +51,64 @@ static int cmd_c(char *args) {
   return 0;
 }
 
+static int cmd_si(char *args) {
+  int n = 1;
+  if(args != NULL){
+    n = atoi(args);
+  }
+  for(int i = 0; i < n; i++){
+    switch (nemu_state.state) {
+      case NEMU_END: case NEMU_ABORT: case NEMU_QUIT:
+        printf("Program execution has ended. To restart the program, exit NEMU and run again.\n");
+      return 0;
+      default: nemu_state.state = NEMU_RUNNING;
+    } 
+    cpu_exec(1);
+  }
+  return 0;
+}
+
+static int cmd_info(char *args){
+  if(args == NULL){
+    printf("Please provide info command argument r or w\n");
+    return 0;
+  }
+  else if(args[0] == 'r'){
+    isa_reg_display();
+  }
+  else if(args[0] == 'w'){
+    //wp_display();
+  }
+  else{
+    printf("Unknown info command '%s'\n", args);
+  }
+  return 0;
+}
+
+static int cmd_x(char *args){
+  if(args == NULL){
+    printf("Please provide x command arguments N EXPR\n");
+    return 0;
+  }
+  char *arg1 = strtok(args, " ");
+  char *arg2 = strtok(NULL, " ");
+  if(arg1 == NULL || arg2 == NULL){
+    printf("Please provide x command arguments N EXPR\n");
+    return 0;
+  }
+  int N = atoi(arg1);
+  bool success = true;
+  vaddr_t addr = 0x80000000;
+  if(!success){
+    printf("Invalid expression: %s\n", arg2);
+    return 0;
+  }
+  for(int i = 0; i < N; i++){
+    uint32_t data = Mr(addr + i * 4, 4);
+    printf("0x%08x: 0x%08x\n", addr + i *4, data);
+  }
+  return 0;
+}
 
 static int cmd_q(char *args) {
   return -1;
@@ -62,7 +124,9 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
-
+  { "si", "Execute N instructions step by step, default is 1", cmd_si},
+  { "info", "Display information about registers(r) or watchpoints(w)", cmd_info},
+  { "x", "Scan memory: x N EXPR, evaluate EXPR to an address, and display N 4-byte in hexadecimal format", cmd_x},
   /* TODO: Add more commands */
 
 };
