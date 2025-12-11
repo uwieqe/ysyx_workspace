@@ -18,7 +18,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include <memory/vaddr.h>
-#include "sdb.h"
+#include "monitor/sdb/sdb.h"
 
 #define Mr vaddr_read
 #define Mw vaddr_write
@@ -56,15 +56,7 @@ static int cmd_si(char *args) {
   if(args != NULL){
     n = atoi(args);
   }
-  for(int i = 0; i < n; i++){
-    switch (nemu_state.state) {
-      case NEMU_END: case NEMU_ABORT: case NEMU_QUIT:
-        printf("Program execution has ended. To restart the program, exit NEMU and run again.\n");
-      return 0;
-      default: nemu_state.state = NEMU_RUNNING;
-    } 
-    cpu_exec(1);
-  }
+  cpu_exec(n);
   return 0;
 }
 
@@ -77,7 +69,7 @@ static int cmd_info(char *args){
     isa_reg_display();
   }
   else if(args[0] == 'w'){
-    //wp_display();
+    wp_display();
   }
   else{
     printf("Unknown info command '%s'\n", args);
@@ -91,14 +83,14 @@ static int cmd_x(char *args){
     return 0;
   }
   char *arg1 = strtok(args, " ");
-  char *arg2 = strtok(NULL, " ");
+  char *arg2 = arg1 + strlen(arg1) + 1;
   if(arg1 == NULL || arg2 == NULL){
     printf("Please provide x command arguments N EXPR\n");
     return 0;
   }
   int N = atoi(arg1);
   bool success = true;
-  vaddr_t addr = 0x80000000;
+  vaddr_t addr = expr(arg2, &success);
   if(!success){
     printf("Invalid expression: %s\n", arg2);
     return 0;
@@ -110,7 +102,52 @@ static int cmd_x(char *args){
   return 0;
 }
 
+static int cmd_p(char *args){
+  if(args == NULL){
+    printf("Please provide p command argument EXPR\n");
+    return 0;
+  }
+  bool success = true;
+  word_t result = expr(args, &success);
+  if(!success){
+    printf("Invalid expression: %s\n", args);
+    return 0;
+  }
+  printf("%u\n", result);
+  return 0;
+}
+
+static int cmd_w(char *args){
+  if(args == NULL){
+    printf("Please provide w command argument EXPR\n");
+    return 0;
+  }
+  bool success = true;
+  word_t last_value = expr(args, &success);
+  if(!success){
+    printf("Invalid expression: %s\n", args);
+    return 0;
+  }
+  WP* wp = new_wp(args, last_value);
+  if(wp != NULL){
+    printf("Set watchpoint %d for expression: %s\n", wp->NO, wp->expr);
+  }
+  return 0;
+}
+
+static int cmd_d(char *args){
+  if(args == NULL){
+    printf("Please provide d command argument N\n");
+    return 0;
+  }
+  int N = atoi(args);
+  free_wp(N);
+  return 0;
+}
+
+
 static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT;
   return -1;
 }
 
@@ -127,6 +164,9 @@ static struct {
   { "si", "Execute N instructions step by step, default is 1", cmd_si},
   { "info", "Display information about registers(r) or watchpoints(w)", cmd_info},
   { "x", "Scan memory: x N EXPR, evaluate EXPR to an address, and display N 4-byte in hexadecimal format", cmd_x},
+  { "p", "Evaluate the expression EXPR and print the result", cmd_p},
+  { "w", "Set a watchpoint for the expression EXPR", cmd_w},
+  { "d", "Delete a watchpoint by its number: d N", cmd_d},
   /* TODO: Add more commands */
 
 };

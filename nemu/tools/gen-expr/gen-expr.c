@@ -31,8 +31,80 @@ static char *code_format =
 "  return 0; "
 "}";
 
+static uint32_t choose(uint32_t l, uint32_t r) {
+  return l + rand() % (r - l + 1);
+}
+
+void gen_num() {
+  int num = choose(0, 100);
+  char num_buf[16];
+  sprintf(num_buf, "%d", num);
+  strcat(buf, num_buf);
+}
+
+void gen_nonezero_num() {
+  int num = choose(1, 100);
+  char num_buf[16];
+  sprintf(num_buf, "%d", num);
+  strcat(buf, num_buf);
+}
+
+void gen_op() {
+  char ops[] = "+-*";
+  int op = choose(0, 2);
+  int len = strlen(buf);
+  buf[len] = ops[op];
+  buf[len + 1] = '\0';
+}
+
+void gen_space() {
+  int len = choose(1, 2
+  );
+  for (int i = 0; i < len; i ++) {
+    int l = strlen(buf);
+    buf[l] = ' ';
+    buf[l + 1] = '\0';
+  }
+}
+
+void gen(char p){
+  int l = strlen(buf);
+  buf[l] = p;
+  buf[l + 1] = '\0';
+}
+
 static void gen_rand_expr() {
-  buf[0] = '\0';
+
+  switch (choose(0, 3))
+  {
+  case 0:
+    gen_space();gen_num();
+    break;
+  case 1:
+    gen_space(); gen('('); 
+    gen_space(); gen_rand_expr();
+    gen_space(); gen(')'); 
+    break;
+  case 2:
+    gen_space(); gen_rand_expr();
+    if(strlen(buf) > 60) return;
+    gen_space(); gen_op();
+    gen_space(); gen_rand_expr();
+    break;
+  case 3:
+    gen_space(); gen_rand_expr();
+    if(strlen(buf) > 60) return;
+    gen_space(); gen('/'); 
+    gen_space(); gen_nonezero_num();
+    if(strlen(buf) > 60) return; 
+    gen_space(); gen_op();
+    gen_space(); gen_rand_expr();
+    if(strlen(buf) > 60) return;
+  default:
+    break;
+  }
+
+  
 }
 
 int main(int argc, char *argv[]) {
@@ -44,6 +116,8 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
+    buf[0] = '\0';
+    
     gen_rand_expr();
 
     sprintf(code_buf, code_format, buf);
@@ -56,7 +130,7 @@ int main(int argc, char *argv[]) {
     int ret = system("gcc /tmp/.code.c -o /tmp/.expr");
     if (ret != 0) continue;
 
-    fp = popen("/tmp/.expr", "r");
+    fp = popen("/tmp/.expr", "r"); // pipe read
     assert(fp != NULL);
 
     int result;
