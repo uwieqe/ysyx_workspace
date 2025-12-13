@@ -19,14 +19,17 @@
 #include <time.h>
 #include <assert.h>
 #include <string.h>
+#include <stdint.h>
 
 // this should be enough
 static char buf[65536] = {};
+static char buf_no[65536] = {};
 static char code_buf[65536 + 128] = {}; // a little larger than `buf`
 static char *code_format =
 "#include <stdio.h>\n"
+"#include <stdint.h>\n"
 "int main() { "
-"  unsigned result = %s; "
+"  uint32_t result = %s; "
 "  printf(\"%%u\", result); "
 "  return 0; "
 "}";
@@ -38,15 +41,19 @@ static uint32_t choose(uint32_t l, uint32_t r) {
 void gen_num() {
   int num = choose(0, 100);
   char num_buf[16];
-  sprintf(num_buf, "%d", num);
+  sprintf(num_buf, "(uint32_t)%d", num);
   strcat(buf, num_buf);
+  sprintf(num_buf, "%d", num);
+  strcat(buf_no, num_buf);
 }
 
 void gen_nonezero_num() {
   int num = choose(1, 100);
   char num_buf[16];
-  sprintf(num_buf, "%d", num);
+  sprintf(num_buf, "(uint32_t)%d", num);
   strcat(buf, num_buf);
+  sprintf(num_buf, "%d", num);
+  strcat(buf_no, num_buf);
 }
 
 void gen_op() {
@@ -55,6 +62,9 @@ void gen_op() {
   int len = strlen(buf);
   buf[len] = ops[op];
   buf[len + 1] = '\0';
+  len = strlen(buf_no);
+  buf_no[len] = ops[op];
+  buf_no[len + 1] = '\0';
 }
 
 void gen_space() {
@@ -64,6 +74,9 @@ void gen_space() {
     int l = strlen(buf);
     buf[l] = ' ';
     buf[l + 1] = '\0';
+    l = strlen(buf_no);
+    buf_no[l] = ' ';
+    buf_no[l + 1] = '\0';
   }
 }
 
@@ -71,6 +84,9 @@ void gen(char p){
   int l = strlen(buf);
   buf[l] = p;
   buf[l + 1] = '\0';
+  l = strlen(buf_no);
+  buf_no[l] = p;
+  buf_no[l + 1] = '\0';
 }
 
 static void gen_rand_expr() {
@@ -87,19 +103,19 @@ static void gen_rand_expr() {
     break;
   case 2:
     gen_space(); gen_rand_expr();
-    if(strlen(buf) > 60) return;
+    if(strlen(buf_no) > 60) return;
     gen_space(); gen_op();
     gen_space(); gen_rand_expr();
     break;
   case 3:
     gen_space(); gen_rand_expr();
-    if(strlen(buf) > 60) return;
+    if(strlen(buf_no) > 60) return;
     gen_space(); gen('/'); 
     gen_space(); gen_nonezero_num();
-    if(strlen(buf) > 60) return; 
+    if(strlen(buf_no) > 60) return; 
     gen_space(); gen_op();
     gen_space(); gen_rand_expr();
-    if(strlen(buf) > 60) return;
+    if(strlen(buf_no) > 60) return;
   default:
     break;
   }
@@ -117,6 +133,7 @@ int main(int argc, char *argv[]) {
   int i;
   for (i = 0; i < loop; i ++) {
     buf[0] = '\0';
+    buf_no[0] = '\0'; //clear the buffer
     
     gen_rand_expr();
 
@@ -137,7 +154,7 @@ int main(int argc, char *argv[]) {
     ret = fscanf(fp, "%d", &result);
     pclose(fp);
 
-    printf("%u %s\n", result, buf);
+    printf("%u %s\n", result, buf_no);
   }
   return 0;
 }

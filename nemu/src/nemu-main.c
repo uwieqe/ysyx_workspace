@@ -32,26 +32,26 @@ int main(int argc, char *argv[]) {
 #endif
 
 // test expr
-// FILE *fp = fopen("./tools/gen-expr/input", "r");
-// Assert(fp != NULL, "Cannot open expr input file");
-// char *line = NULL;
-// size_t cap = 0;
-// size_t n = 0;
-// while ((n = getline(&line, &cap, fp)) != -1)
-// {
-//   char *answer_str = strtok(line, " ");
-//   char *expr_str = answer_str + strlen(answer_str) + 1;
-//   Assert(expr_str != NULL, "expr_str is NULL");
-//   Assert(answer_str != NULL, "answer_str is NULL");
-//   bool success = true;
-//   uint32_t result = expr(expr_str, &success);
-//   Assert(success, "eval failed for expr: %s", expr_str);
-//   uint32_t answer = (uint32_t)strtol(answer_str, NULL, 10);
-//   Assert(result == answer, "expr wrong: %s = %u, expected %u", expr_str, result, answer);
-// }
-//   free(line);
-//   fclose(fp);
-//   printf("All expr tests passed!\n");
+ FILE *fp = fopen("./tools/gen-expr/input", "r");
+ Assert(fp != NULL, "Cannot open expr input file");
+ char *line = NULL;
+ size_t cap = 0;
+ size_t n = 0;
+ while ((n = getline(&line, &cap, fp)) != -1)
+ {
+   char *answer_str = strtok(line, " ");
+   char *expr_str = answer_str + strlen(answer_str) + 1;
+   Assert(expr_str != NULL, "expr_str is NULL");
+   Assert(answer_str != NULL, "answer_str is NULL");
+   bool success = true;
+   uint32_t result = expr(expr_str, &success);
+   Assert(success, "eval failed for expr: %s", expr_str);
+   uint32_t answer = (uint32_t)strtol(answer_str, NULL, 10);
+   Assert(result == answer, "expr wrong: %s = %u, expected %u", expr_str, result, answer);
+ }
+   free(line);
+   fclose(fp);
+   printf("All expr tests passed!\n");
 // end test expr
 
   /* Start engine. */

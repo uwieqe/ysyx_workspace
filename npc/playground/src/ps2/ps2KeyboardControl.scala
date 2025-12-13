@@ -11,6 +11,8 @@ class ps2KeyboardControl extends Module{
         val keycode = Output(UInt(8.W))
         val ready = Output(Bool())
         val overflow = Output(Bool())
+        val isShifted = Output(Bool())
+        val isBreak = Output(Bool())
         }
     )
 
@@ -27,11 +29,14 @@ class ps2KeyboardControl extends Module{
     // store data
     val count = RegInit(0.U(4.W))
     val buffer = RegInit(VecInit(Seq.fill(10)(0.B)))
-    
+    val isShiftedReg = RegInit(false.B)
+       
+
 
     empty := (rdPtr === wrPtr)
     full := ((wrPtr + 1.U) === rdPtr)
     io.ready := ~empty
+    io.isBreak := (outData === 0xF0.U)
 
     val ps2ClkSync = RegNext(ps2ClkSyncWire(1,0) ## io.ps2Clk,0.U(3.W))
   
@@ -39,9 +44,12 @@ class ps2KeyboardControl extends Module{
     val samping = Wire(Bool())
     samping := ps2ClkSyncWire(2) & ~ps2ClkSyncWire(1)
 
+    isShiftedReg := Mux( fifo(rdPtr) === 0x12.U && io.isBreak, ~isShiftedReg , isShiftedReg) // Shift keycode is 0x12
+    io.isShifted := isShiftedReg
+
     when(io.nextdata && io.ready ){
         rdPtr := rdPtr + 1.U
-        outData := fifo(rdPtr)
+        outData := Mux(io.isBreak , 0.U , fifo(rdPtr)) // 0xF0 is break code prefix
     }
 
     when(samping){

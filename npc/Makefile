@@ -1,7 +1,7 @@
 BUILD_DIR = ./build
 
 PRJ = playground
-MOD = vga
+MOD = ps2
 MILL = ./mill
 
 VERILATOR = verilator
