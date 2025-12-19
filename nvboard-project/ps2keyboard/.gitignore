@@ -4,3 +4,4 @@
 !vsrc/*.sv
 !csrc/*.c
 !csrc/*.cc
+!csrc/*.cpp
