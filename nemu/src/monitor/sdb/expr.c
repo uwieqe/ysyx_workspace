@@ -174,7 +174,7 @@ bool check_parentheses(int p, int q) {
   return paren == 0;
 }
 
-uint32_t eval(int p, int q, bool *success) {
+word_t eval(int p, int q, bool *success) {
   if (p > q) {
     printf("Bad expression\n");
     printf("p: %d, q: %d\n", p, q);
@@ -186,18 +186,18 @@ uint32_t eval(int p, int q, bool *success) {
   }
   else if (p == q) {
     if (tokens[p].type == TK_DECNUM) {
-      return (uint32_t)strtol(tokens[p].str, NULL, 10);
+      return (word_t)strtol(tokens[p].str, NULL, 10);
     }else if (tokens[p].type == TK_HEXNUM) {
-      return (uint32_t)strtol(tokens[p].str, NULL, 16);
+      return (word_t)strtol(tokens[p].str, NULL, 16);
     }else if (tokens[p].type == TK_REG) {
       bool reg_success = true;
-      uint32_t reg_no = isa_reg_str2val(tokens[p].str, &reg_success);
+      word_t reg_no = isa_reg_str2val(tokens[p].str, &reg_success);
       if(!reg_success){
         printf("Unknown register: %s\n", tokens[p].str);
         *success = false;
         return 0;
       }
-      return (uint32_t)reg_no;
+      return (word_t)reg_no;
     }else {
       printf("Single token is not a number: %s\n", tokens[p].str);
       *success = false;
@@ -245,8 +245,8 @@ uint32_t eval(int p, int q, bool *success) {
       return 0;
     }
     //printf("main_op: %d , q : %d\n ", main_op, q);
-    uint32_t val1, val2;
-    uint32_t val_deref;
+    word_t val1, val2;
+    word_t val_deref;
     if (tokens[main_op].type != TK_DEREF) {
      val1 = eval(p, main_op - 1, success);
      if (!*success) return 0;

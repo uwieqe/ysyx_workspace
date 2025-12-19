@@ -12,6 +12,7 @@ BUILD_DIR = $(WORK_DIR)/build
 
 INC_PATH := $(WORK_DIR)/include $(INC_PATH)
 OBJ_DIR  = $(BUILD_DIR)/obj-$(NAME)$(SO)
+PREPROC_DIR = $(BUILD_DIR)/preproc-$(NAME)$(SO)
 BINARY   = $(BUILD_DIR)/$(NAME)$(SO)
 
 # Compilation flags
@@ -27,6 +28,7 @@ LDFLAGS := -O2 $(LDFLAGS)
 
 OBJS = $(SRCS:%.c=$(OBJ_DIR)/%.o) $(CXXSRC:%.cc=$(OBJ_DIR)/%.o)
 
+
 # Compilation patterns
 $(OBJ_DIR)/%.o: %.c
 	@echo + CC $<
@@ -39,6 +41,19 @@ $(OBJ_DIR)/%.o: %.cc
 	@mkdir -p $(dir $@)
 	@$(CXX) $(CFLAGS) $(CXXFLAGS) -c -o $@ $<
 	$(call call_fixdep, $(@:.o=.d), $@)
+
+$(PREPROC_DIR)/%.i: %.c
+	@echo + PREPROC $<
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) -E -o $@ $<
+
+${PREPROC_DIR}/%.ii: %.cc
+	@echo + PREPROC $<
+	@mkdir -p $(dir $@)
+	@$(CXX) $(CFLAGS) -E -o $@ $<
+
+preproc: $(SRCS:%.c=$(PREPROC_DIR)/%.i) $(CXXSRC:%.cc=$(PREPROC_DIR)/%.ii)
+
 
 # Depencies
 -include $(OBJS:.o=.d)

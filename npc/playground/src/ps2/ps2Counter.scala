@@ -17,7 +17,7 @@ class ps2Counter extends Module{
     val keycodeReg = RegNext(io.keycode,0.U(8.W))
 
 
-    when(keycodeReg =/= io.keycode && ~io.isBreak){ 
+    when(keycodeReg =/= io.keycode && ~io.isBreak && keycodeReg === 0.U){ 
         countReg := countReg + 1.U
     }
 

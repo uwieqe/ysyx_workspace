@@ -5,11 +5,16 @@ import chisel3.util._
 
 class bcd2seg extends Module {
     val io = IO( new Bundle {
+        val en = Input(Bool())
         val bcd = Input(UInt(4.W))
         val seg = Output(UInt(8.W))
     })
 
-    io.seg := MuxLookup(io.bcd, "b00000000".U(8.W))(Seq(
+    val seg = Wire(UInt(8.W))
+
+    
+
+    seg := MuxLookup(io.bcd , "b00000000".U(8.W))(Seq(
         0.U -> "b11111100".U(8.W),
         1.U -> "b01100000".U(8.W),
         2.U -> "b11011010".U(8.W),
@@ -27,5 +32,7 @@ class bcd2seg extends Module {
         14.U -> "b11011110".U(8.W),
         15.U -> "b10001110".U(8.W)
     ))
+
+    io.seg := Mux(io.en , seg , "b00000000".U(8.W))
 
 }

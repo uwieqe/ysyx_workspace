@@ -44,9 +44,9 @@ int main(int argc, char *argv[]) {
    Assert(expr_str != NULL, "expr_str is NULL");
    Assert(answer_str != NULL, "answer_str is NULL");
    bool success = true;
-   uint32_t result = expr(expr_str, &success);
+   word_t result = expr(expr_str, &success);
    Assert(success, "eval failed for expr: %s", expr_str);
-   uint32_t answer = (uint32_t)strtol(answer_str, NULL, 10);
+   word_t answer = (word_t)strtol(answer_str, NULL, 10);
    Assert(result == answer, "expr wrong: %s = %u, expected %u", expr_str, result, answer);
  }
    free(line);

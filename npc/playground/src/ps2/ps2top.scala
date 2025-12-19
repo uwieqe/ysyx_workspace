@@ -33,19 +33,25 @@ class top extends Module{
 
 
     seg0.io.bcd := keyboard.io.keycode(3,0)
+    seg0.io.en := keyboard.io.keycode =/= 0.U
     seg1.io.bcd := keyboard.io.keycode(7,4)
+    seg1.io.en := keyboard.io.keycode =/= 0.U
 
     // ascii code display
     ps2Keycode2AscII.io.keycode := keyboard.io.keycode
     ps2Keycode2AscII.io.isShifted := keyboard.io.isShifted
     seg2.io.bcd := ps2Keycode2AscII.io.ascii(3,0)
+    seg2.io.en := keyboard.io.keycode =/= 0.U
     seg3.io.bcd := ps2Keycode2AscII.io.ascii(7,4)
+    seg3.io.en := keyboard.io.keycode =/= 0.U
 
     // keycode count display
     ps2Counter.io.isBreak := keyboard.io.isBreak
     ps2Counter.io.keycode := keyboard.io.keycode
     seg4.io.bcd := ps2Counter.io.count(3,0)
+    seg4.io.en := true.B
     seg5.io.bcd := ps2Counter.io.count(7,4)
+    seg5.io.en := true.B
 
     io.seg0 := ~seg0.io.seg
     io.seg1 := ~seg1.io.seg
