@@ -16,12 +16,16 @@
 #include <cpu/cpu.h>
 
 void sdb_mainloop();
+void sdb_set_batch_mode();
 
 void engine_start() {
 #ifdef CONFIG_TARGET_AM
   cpu_exec(-1);
 #else
   /* Receive commands from user. */
+  #ifdef BATCH_MODE
+    sdb_set_batch_mode();
+  #endif
   sdb_mainloop();
 #endif
 }
