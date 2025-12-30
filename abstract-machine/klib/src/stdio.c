@@ -14,7 +14,56 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
 }
 
 int sprintf(char *out, const char *fmt, ...) {
-  panic("Not implemented");
+  va_list ap;
+  va_start(ap, fmt);
+  for(size_t i = 0 ,j = 0 ;; i++, j++) {
+    if(fmt[j] == '%') {
+      j++;
+      switch (fmt[j])
+      {
+      case 'd': {
+        int val = va_arg(ap, int);
+        bool negative = false;
+        if (val < 0) {
+          negative = true;
+          val = -val;
+        }
+        char buffer[20];
+        size_t idx = 0;
+        do {
+          buffer[idx++] = (val % 10) + '0';
+          val /= 10;
+        } while (val > 0);
+        if (negative) {
+          buffer[idx++] = '-';
+        }
+        for (size_t k = 0; k < idx; k++) {
+          out[i + k] = buffer[idx - 1 - k];
+        }
+        i += idx - 1;
+        break;
+      } case 's': {
+        char *str = va_arg(ap, char *);
+        size_t k = 0;
+        while (str[k] != '\0') {
+          out[i + k] = str[k];
+          k++;
+        }
+        i += k - 1;
+        break;
+      }
+      default:
+        break;
+      }
+    }else {
+      out[i] = fmt[j];
+    }
+    if(fmt[i] == '\0') {
+      break;
+    }
+  }
+  va_end(ap);
+  return 0;
 }
 
 int snprintf(char *out, size_t n, const char *fmt, ...) {
