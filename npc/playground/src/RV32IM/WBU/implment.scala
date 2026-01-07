@@ -1,4 +1,8 @@
+package RV32IM.WBU
+
 import chisel3._
+
+
 object Elaborate extends App {
   val firtoolOptions = Array(
     "--lowering-options=" + List(
@@ -6,9 +10,12 @@ object Elaborate extends App {
       // see https://github.com/llvm/circt/blob/main/docs/VerilogGeneration.md
       "disallowLocalVariables",
       "disallowPackedArrays",
-      "locationInfoStyle=wrapInAtSquareBracket"
+      "locationInfoStyle=none"
     ).reduce(_ + "," + _)
   )
   
-  circt.stage.ChiselStage.emitSystemVerilogFile(new ALU.top(), args, firtoolOptions)
+  val pf = circt.stage.ChiselStage.emitSystemVerilog(new pcControl(), args, firtoolOptions)
+
+  println(pf)
 }
+
