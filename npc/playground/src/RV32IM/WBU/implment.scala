@@ -1,6 +1,7 @@
 package RV32IM.WBU
 
 import chisel3._
+import RV32IM.LSU.memControl
 
 
 object Elaborate extends App {
@@ -14,7 +15,7 @@ object Elaborate extends App {
     ).reduce(_ + "," + _)
   )
   
-  val pf = circt.stage.ChiselStage.emitSystemVerilog(new pcControl(), args, firtoolOptions)
+  val pf = circt.stage.ChiselStage.emitSystemVerilog(new memControl(), args, firtoolOptions)
 
   println(pf)
 }

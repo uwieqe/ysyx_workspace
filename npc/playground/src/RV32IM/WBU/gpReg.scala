@@ -1,4 +1,4 @@
-package RV32IM.LSU
+package RV32IM.WBU
 
 import chisel3._
 import chisel3.util._

@@ -11,10 +11,10 @@ object Elaborate extends App {
       "disallowLocalVariables",
       "disallowPackedArrays",
       "locationInfoStyle=none"
-    ).reduce(_ + "," + _)
+    ).reduce(_ + "," + _) 
   )
   
-  val pf = circt.stage.ChiselStage.emitSystemVerilog(new gpReg(), args, firtoolOptions)
+  val pf = circt.stage.ChiselStage.emitSystemVerilog(new memControl(), args, firtoolOptions)
 
   println(pf)
 }
