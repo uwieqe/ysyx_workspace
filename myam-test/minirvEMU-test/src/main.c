@@ -3,12 +3,13 @@
 #include <klib.h>
 #include <klib-macros.h>
 
-#define DEFAULT_BINARY "vga.bin"
+#define DEFAULT_BINARY "mem.bin"
 #define DEFAULT_MEM_SIZE 29
 
 
 static bool has_kbd;
 static bool exit_flag = false;
+extern bool ishalt;
 
 #define N 256
 
@@ -55,19 +56,25 @@ int main(int argc, char *argv[]) {
     uint32_t mem_size = DEFAULT_MEM_SIZE;
 
     init_memory(mem_size, binary_file);
+    int cycle_count = 0;
 
     while (1) {
         has_kbd  = io_read(AM_INPUT_CONFIG).present;
         keyboard_exit();
-        inst_cycle();
-        if(addr_vga != 0x00000000){
-            draw(data_vga); 
-            printf("VGA Draw at addr=0x%08x with data=0x%08x\n", addr_vga, data_vga);
-        }
-        if(R[10] == 0xFF && exit_flag){ // a0 == 255 and escape pressed
-            printf("Program terminated.\n");
+        inst_cycle(cycle_count);
+        cycle_count++;
+        if(ishalt){
+            printf("Program halted after %d cycles.\n", cycle_count);
             break;
         }
+        //if(addr_vga != 0x00000000){
+        //    draw(data_vga); 
+        //    printf("VGA Draw at addr=0x%08x with data=0x%08x\n", addr_vga, data_vga);
+        //}
+        //if(R[10] == 0xFF && exit_flag){ // a0 == 255 and escape pressed
+        //    printf("Program terminated.\n");
+        //    break;
+        //}
     }
     
     return 0;

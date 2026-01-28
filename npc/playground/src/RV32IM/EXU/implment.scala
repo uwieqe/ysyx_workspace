@@ -14,7 +14,7 @@ object Elaborate extends App {
     ).reduce(_ + "," + _)
   )
   
-  val pf = circt.stage.ChiselStage.emitSystemVerilog(new exuTop(), args, firtoolOptions)
+  val pf = circt.stage.ChiselStage.emitSystemVerilog(new exu(), args, firtoolOptions)
 
   println(pf)
 }

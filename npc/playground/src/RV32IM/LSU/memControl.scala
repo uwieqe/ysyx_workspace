@@ -14,14 +14,15 @@ class ExtreadMem extends ExtModule with HasExtModuleInline {
     // 内联 Verilog 代码，调用 DPI-C 函数
     setInline("ExtreadMem.v",
         """module ExtreadMem(
-          |  input [31:0] readAddr,
-          |  output [31:0] readData,
-          |  input [2:0] readLen
+          |  input [31:0] io_readAddr,
+          |  output [31:0] io_readData,
+          |  input [2:0] io_readLen
           |);
           |  
-          |  import "DPI-C" function int pmem_read(input int addr, input byte len);
+          |  import "DPI-C" function int pmem_read(input int addr, input int len);
           |  
-          |  assign readData = pmem_read(readAddr, readLen);
+          |  wire [31:0] readLen = {29'b0,io_readLen};
+          |  assign io_readData = pmem_read(io_readAddr, readLen);
           |  
           |endmodule
           |""".stripMargin)
@@ -33,38 +34,43 @@ class ExtwriteMem extends ExtModule with HasExtModuleInline {
         val writeAddr = Input(UInt(32.W))
         val writeData = Input(UInt(32.W))
         val writeEnable = Input(Bool())
-        val writeMask = Input(UInt(4.W))
+        val writeLen = Input(UInt(3.W))
     })
     
     setInline("ExtwriteMem.v",
         """module ExtwriteMem(
-          |  input [31:0] writeAddr,
-          |  input [31:0] writeData,
-          |  inpuy writeEnable,
-          |  input [2:0] len
+          |  input [31:0] io_writeAddr,
+          |  input [31:0] io_writeData,
+          |  input io_writeEnable,
+          |  input [2:0] io_writeLen
           |);
           |  
           |  import "DPI-C" function void pmem_write(input int addr, input int data, input int len);
           |  
+          |  wire [31:0]writeLen = {29'b0,io_writeLen};
           |  always @(*) begin
-          |     if (writeEnable)
-          |         pmem_write(writeAddr, writeData, len);
+          |     if (io_writeEnable)
+          |         pmem_write(io_writeAddr, io_writeData, writeLen);
           |  end
           |  
           |endmodule
           |""".stripMargin)
 }
 
-class memControl(width: Int = 32) extends Module {
-    val io = IO(new Bundle {
-        val memReadAddr = Input(UInt(width.W))
-        val memReadData = Output(UInt(width.W))
-        val memWriteAddr = Input(UInt(width.W))
-        val memWriteData = Input(UInt(width.W))
-        val memWriteMask = Input(UInt((width/8).W))
-        val memReadEnable = Input(Bool())
-        val memWriteEnable = Input(Bool())
-    })
+class memControlBundle extends Bundle {
+    val memReadAddr = Input(UInt(32.W))
+    val memReadData = Output(UInt(32.W))
+    val memReadLen = Input(UInt(3.W))
+    val memReadEnable = Input(Bool())
+
+    val memWriteAddr = Input(UInt(32.W))
+    val memWriteData = Input(UInt(32.W))
+    val memWriteLen = Input(UInt(3.W))
+    val memWriteEnable = Input(Bool())
+}
+
+class memControl extends Module {
+    val io = IO(new memControlBundle)
 
     val readMem = Module(new ExtreadMem())
     val writeMem = Module(new ExtwriteMem())
@@ -78,5 +84,5 @@ class memControl(width: Int = 32) extends Module {
     writeMem.io.writeEnable := io.memWriteEnable
     writeMem.io.writeAddr := io.memWriteAddr
     writeMem.io.writeData := io.memWriteData
-    writeMem.io.writeMask := io.memWriteMask
+    writeMem.io.writeLen := io.memWriteLen
 }

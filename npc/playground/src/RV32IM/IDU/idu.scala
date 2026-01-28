@@ -1,0 +1,313 @@
+package RV32IM.IDU
+
+
+import chisel3._
+import chisel3.util._
+
+import RV32IM.EXU.exCode
+import RV32IM.EXU.op1Code
+import RV32IM.EXU.op2Code
+import RV32IM.EXU.idu2exuControlBundle
+
+import RV32IM.WBU.pcDataType
+import RV32IM.WBU.gprDataType
+import RV32IM.WBU.memDataType
+import RV32IM.WBU.idu2wbuControlBundle
+
+class iduControlBundle extends Bundle{
+    val idu2wbuControl = new idu2wbuControlBundle()
+    val idu2exuControl = new idu2exuControlBundle()
+}
+object iduControlBundle {
+    def apply(
+            ex : exCode.Type = exCode.add
+            ,op1 : op1Code.Type = op1Code.rs1
+            ,op2 : op2Code.Type = op2Code.rs2
+            ,pcDataSel : pcDataType.Type = pcDataType.pc4
+            ,gprDataSel : gprDataType.Type = gprDataType.aluResult
+            ,rs1Addr : UInt = 0.U(5.W)
+            ,rs2Addr : UInt = 0.U(5.W)
+            ,rdAddr : UInt = 0.U(5.W)
+            ,gprWren : Bool = false.B
+            ,gprWrData : UInt = 0.U(32.W)
+            ,memDataSel : memDataType.Type = memDataType.none
+            ,memWriteEn : Bool = false.B
+            ) : iduControlBundle = {
+            val bundle = Wire(new iduControlBundle())
+            bundle.idu2exuControl.exFunc := ex
+            bundle.idu2exuControl.op1Sel := op1
+            bundle.idu2exuControl.op2Sel := op2
+            bundle.idu2wbuControl.pcDataSel := pcDataSel
+            bundle.idu2wbuControl.gprDataSel := gprDataSel
+            bundle.idu2wbuControl.gprControl.rs1Address := rs1Addr
+            bundle.idu2wbuControl.gprControl.rs2Address := rs2Addr
+            bundle.idu2wbuControl.gprControl.rdAddress := rdAddr
+            bundle.idu2wbuControl.gprControl.wren := gprWren
+            bundle.idu2wbuControl.gprControl.wrData := gprWrData
+            bundle.idu2wbuControl.memDataSel := memDataSel
+            bundle.idu2wbuControl.memWriteEn := memWriteEn
+            bundle
+            }
+    def dontCare : iduControlBundle = {
+        apply()
+    }
+}
+
+class decodeBundle extends Bundle{
+    val opcode = UInt(7.W)
+    val rd = UInt(5.W)
+    val rs1 = UInt(5.W)
+    val rs2 = UInt(5.W)
+    val funct3 = UInt(3.W)
+    val funct7 = UInt(7.W)
+    val imm = UInt(32.W)
+    val immI = UInt(32.W)
+    val immS = UInt(32.W)
+    val immB = UInt(32.W)
+    val immU = UInt(32.W)
+    val immJ = UInt(32.W)
+    
+    
+    def decodePat(instr : UInt) : UInt ={
+        opcode := instr(6,0)
+        rd := instr(11,7)
+        funct3 := instr(14,12)
+        rs1 := instr(19,15)
+        rs2 := instr(24,20)
+        funct7 := instr(31,25)
+        // I-type immediate
+        immI := Cat(Fill(20, instr(31)), instr(31,20))
+        // S-type immediate
+        immS := Cat(Fill(20, instr(31)), instr(31,25), instr(11,7))
+        // B-type immediate
+        immB := Cat(Fill(19, instr(31)), instr(31), instr(7), instr(30,25), instr(11,8), 0.U(1.W))
+        // U-type immediate
+        immU := Cat(instr(31,12), Fill(12, 0.U))
+        // J-type immediate
+        immJ := Cat(Fill(11, instr(31)), instr(31), instr(19,12), instr(20), instr(30,21), 0.U(1.W))
+        imm := MuxLookup(opcode ,0.U)(Seq(
+             "b1100111".U -> immI // JALR
+            ,"b1101111".U -> immJ // JAL
+            ,"b0010011".U -> immI // OP-IMM
+            ,"b0000011".U -> immI // LOAD
+            ,"b0100011".U -> immS // STORE
+            ,"b0110111".U -> immU // LUI
+            ))
+        opcode
+        
+    }
+}
+
+
+
+class idu extends Module{
+    val io = IO(new Bundle {
+        val instr = Input(UInt(32.W))
+        val iduControl = Flipped(new iduControlBundle())
+        val imm = Output(UInt(32.W))
+    })
+
+    val decode = Wire(new decodeBundle)
+    decode.decodePat(io.instr)
+
+    val enbreakInst = Module(new ebreak())
+    enbreakInst.instr := io.instr
+    
+    val opcode = decode.opcode
+    val funct3 = decode.funct3
+    val funct7 = decode.funct7
+    val rd = decode.rd
+    val rs1 = decode.rs1
+    val rs2 = decode.rs2
+    val imm = decode.imm
+
+    when(opcode === "b1100111".U){
+        // JALR
+        io.iduControl <> iduControlBundle(
+            ex = exCode.add,
+            op1 = op1Code.rs1,
+            op2 = op2Code.imm,
+            pcDataSel = pcDataType.aluResult,
+            gprDataSel = gprDataType.pc,
+            rs1Addr = rs1,
+            rs2Addr = 0.U,
+            rdAddr = rd,
+            gprWren = true.B,
+            gprWrData = 0.U,
+            memDataSel = memDataType.none,
+            memWriteEn = false.B
+        )
+    }.elsewhen(opcode === "b0110111".U){
+        // LUI
+        io.iduControl <> iduControlBundle(
+            ex = exCode.add,
+            op1 = op1Code.zero,
+            op2 = op2Code.imm,
+            pcDataSel = pcDataType.pc4,
+            gprDataSel = gprDataType.aluResult,
+            rs1Addr = 0.U,
+            rs2Addr = 0.U,
+            rdAddr = rd,
+            gprWren = true.B,
+            gprWrData = 0.U,
+            memDataSel = memDataType.none,
+            memWriteEn = false.B
+        )
+    }.elsewhen(opcode === "b0000011".U){
+        // LOAD
+        when(funct3 === "b010".U){
+            // LW
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.memData,
+                rs1Addr = rs1,
+                rs2Addr = 0.U,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.word,
+                memWriteEn = false.B
+            )
+        }.elsewhen(funct3 === "b000".U){
+            // LB
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.memData,
+                rs1Addr = rs1,
+                rs2Addr = 0.U,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.byte,
+                memWriteEn = false.B
+            )
+
+        }.elsewhen(funct3 === "b100".U){
+            // LBU
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.memData,
+                rs1Addr = rs1,
+                rs2Addr = 0.U,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.byteU,
+                memWriteEn = false.B
+            )
+
+        }.otherwise {
+            io.iduControl <> iduControlBundle.dontCare
+        }
+
+
+    }.elsewhen(opcode === "b0100011".U){
+        // STORE
+        when(funct3 === "b010".U){
+            // SW
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.none,
+                rs1Addr = rs1,
+                rs2Addr = rs2,
+                rdAddr = 0.U,
+                gprWren = false.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.word,
+                memWriteEn = true.B
+            )
+        }.elsewhen(funct3 === "b000".U){
+            // SB
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.none,
+                rs1Addr = rs1,
+                rs2Addr = rs2,
+                rdAddr = 0.U,
+                gprWren = false.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.byte,
+                memWriteEn = true.B
+            )
+        }.otherwise {
+            io.iduControl <> iduControlBundle.dontCare
+
+        }
+
+    }.elsewhen(opcode === "b0010011".U){
+        when(funct3 === "b000".U){
+            // ADDI
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.imm,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.aluResult,
+                rs1Addr = rs1,
+                rs2Addr = 0.U,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.none
+            )
+        }.otherwise {
+            io.iduControl <> iduControlBundle.dontCare
+        }
+    }.elsewhen(opcode === "b0110011".U){
+        when(funct3 === "b000".U && funct7 === "b0000000".U){
+            // ADD
+            io.iduControl <> iduControlBundle(
+                ex = exCode.add,
+                op1 = op1Code.rs1,
+                op2 = op2Code.rs2,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.aluResult,
+                rs1Addr = rs1,
+                rs2Addr = rs2,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.none
+            )
+        }.elsewhen(funct3 === "b000".U && funct7 === "b0100000".U){
+            // SUB
+            io.iduControl <> iduControlBundle(
+                ex = exCode.sub,
+                op1 = op1Code.rs1,
+                op2 = op2Code.rs2,
+                pcDataSel = pcDataType.pc4,
+                gprDataSel = gprDataType.aluResult,
+                rs1Addr = rs1,
+                rs2Addr = rs2,
+                rdAddr = rd,
+                gprWren = true.B,
+                gprWrData = 0.U,
+                memDataSel = memDataType.none
+            )
+        }.otherwise {
+            io.iduControl <> iduControlBundle.dontCare
+        }
+
+    }.otherwise {
+        io.iduControl <> iduControlBundle.dontCare
+    }
+
+        
+    io.imm := imm
+    
+}

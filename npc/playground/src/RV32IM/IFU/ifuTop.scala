@@ -6,7 +6,7 @@ import chisel3.experimental.ExtModule
 
 import RV32IM.LSU.ExtreadMem
 
-class ifuTop extends Module{
+class ifu extends Module{
     val io = IO(new Bundle {
         val pc = Input(UInt(32.W))
         val instr = Output(UInt(32.W))

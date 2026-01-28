@@ -4,12 +4,15 @@
 #include<assert.h>
 #include<string.h>
 #define PMAX_SIZE 0x8000000
-#define PMEM_BASE 0x80000000
+#define PMEM_BASE 0x00000000
 #define RESET_VECTOR PMEM_BASE
+#define PMEM_LEFT PMEM_BASE
+#define PMEM_RIGHT (PMEM_BASE + PMAX_SIZE - 1)
 
 int pmem_init();
+void image_load(const char *img_file);
 
-uint32_t pmem_read(uint32_t address, int len);
-void pmem_write(uint32_t address, uint32_t data, uint32_t wmask);
+extern "C" uint32_t pmem_read(uint32_t address, int len);
+extern "C" void pmem_write(uint32_t address, uint32_t data, uint32_t wmask);
 
 #endif // PMEM_H

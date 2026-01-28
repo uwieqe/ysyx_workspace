@@ -1,16 +1,21 @@
 BUILD_DIR = ./build
 
 PRJ = playground
-MOD = vga
+MOD = RV32IM
 MILL = ./mill
 
 VERILATOR = verilator
 VERILATOR_CFLAGS += -MMD --build -cc  \
 				-O3 --x-assign fast --x-initial fast --noassert
+VERILATOR_GDB_FLAGS = -MMD --build -cc  \
+				-O0 --x-assign fast --x-initial fast --noassert \
+				-CFLAGS "-g -ggdb3 -O0 -DDEBUG"
+				
 
-TOPNAME ?= top
+TOPNAME ?= cpuTop
 OBJ_DIR = $(BUILD_DIR)/obj_dir
 BIN = $(BUILD_DIR)/$(TOPNAME)
+BIN_GDB = $(BUILD_DIR)/$(TOPNAME)_gdb
 
 # project source
 VSRCS = $(shell find $(abspath $(BUILD_DIR)) -name "*.v" -or -name "*.sv")
@@ -22,7 +27,7 @@ test:
 verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(BUILD_DIR)
-	./mill -i $(PRJ).runMain $(MOD).Elaborate --target-dir $(BUILD_DIR)
+	./mill -i $(PRJ).runMain $(MOD).Elaborate --split-verilog --target-dir $(BUILD_DIR)
 
 help:
 	./mill -i $(PRJ).runMain $(MOD).Elaborate --help
@@ -51,5 +56,14 @@ sim: $(VSRCS) $(CSRCS)
 		--top-module $(TOPNAME) $^ \
 		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))\
 		--trace-fst
+
+
+sim-gdb: $(VSRCS) $(CSRCS)
+	@rm -rf $(OBJ_DIR)
+	$(VERILATOR)  \
+		$(VERILATOR_GDB_FLAGS) \
+        --top-module $(TOPNAME) $^ \
+        --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN_GDB))\
+        --trace-fst
 
 -include ../Makefile
