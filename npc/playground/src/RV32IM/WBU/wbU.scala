@@ -60,7 +60,7 @@ class wbu extends Module {
     io.memControl.memReadEnable := (io.idu2wbuControl.memWriteEn === false.B & io.idu2wbuControl.memDataSel =/= memDataType.none)
 
     // pcReg update
-    pcReg.io.nextPC := MuxLookup(io.idu2wbuControl.pcDataSel , 0.U)(Seq(
+    pcReg.io.nextPC := MuxLookup(io.idu2wbuControl.pcDataSel , (currentPC))(Seq(
         pcDataType.pc4 -> (currentPC + 4.U),
         pcDataType.aluResult -> aluResult
     ))

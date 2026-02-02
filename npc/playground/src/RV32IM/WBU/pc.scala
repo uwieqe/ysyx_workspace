@@ -10,7 +10,7 @@ class pcBundle(width : Int = 32) extends Bundle{
 
 class pc (
     width : Int = 32
-    ,startaddress : Long = 0x0000_0000L
+    ,startaddress : Long = 0x8000_0000L
 ) extends Module {
     val io = IO(
         new pcBundle(width)

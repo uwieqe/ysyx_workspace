@@ -4,25 +4,27 @@ import chisel3._
 import chisel3.util._
 import chisel3.experimental.ExtModule
 
-class ExtreadMem extends ExtModule with HasExtModuleInline {
+class ExtreadMemlsu extends ExtModule with HasExtModuleInline {
     val io = IO(new Bundle {
         val readAddr = Input(UInt(32.W))
         val readData = Output(UInt(32.W))
+        val readEn = Input(Bool())
         val readLen = Input(UInt(3.W))
     })
     
     // 内联 Verilog 代码，调用 DPI-C 函数
-    setInline("ExtreadMem.v",
-        """module ExtreadMem(
+    setInline("ExtreadMemlsu.v",
+        """module ExtreadMemlsu(
           |  input [31:0] io_readAddr,
           |  output [31:0] io_readData,
+          |  input io_readEn,
           |  input [2:0] io_readLen
           |);
           |  
-          |  import "DPI-C" function int pmem_read(input int addr, input int len);
+          |  import "DPI-C" function int pmem_read_lsu(input int addr, input int len);
           |  
           |  wire [31:0] readLen = {29'b0,io_readLen};
-          |  assign io_readData = pmem_read(io_readAddr, readLen);
+          |  assign io_readData = io_readEn ? pmem_read_lsu(io_readAddr, readLen) : 32'b0;
           |  
           |endmodule
           |""".stripMargin)
@@ -72,13 +74,14 @@ class memControlBundle extends Bundle {
 class memControl extends Module {
     val io = IO(new memControlBundle)
 
-    val readMem = Module(new ExtreadMem())
+    val readMem = Module(new ExtreadMemlsu())
     val writeMem = Module(new ExtwriteMem())
     
     // read operation
     readMem.io.readAddr := io.memReadAddr
     readMem.io.readLen := 4.U  // 默认读 4 字节
-    io.memReadData := Mux(io.memReadEnable, readMem.io.readData, 0.U)
+    readMem.io.readEn := io.memReadEnable
+    io.memReadData := readMem.io.readData
     
     // write operation
     writeMem.io.writeEnable := io.memWriteEnable

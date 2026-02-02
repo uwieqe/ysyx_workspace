@@ -6,16 +6,22 @@ MILL = ./mill
 
 VERILATOR = verilator
 VERILATOR_CFLAGS += -MMD --build -cc  \
-				-O3 --x-assign fast --x-initial fast --noassert
+				-O3 --x-assign fast --x-initial fast --noassert \
+				-CFLAGS "$(CFLAGS)"
 VERILATOR_GDB_FLAGS = -MMD --build -cc  \
-				-O0 --x-assign fast --x-initial fast --noassert \
-				-CFLAGS "-g -ggdb3 -O0 -DDEBUG"
+				-O3 --x-assign fast --x-initial fast --noassert \
+				-CFLAGS "$(CFLAGS) -g -ggdb3 -O3 -DDEBUG"
 				
 
 TOPNAME ?= cpuTop
+INC_DIR = $(abspath ./$(PRJ)/csrc/$(MOD)/include)
+INCLUDES = $(addprefix -I, $(INC_DIR)) 
+CFLAGS += $(INCLUDES)
 OBJ_DIR = $(BUILD_DIR)/obj_dir
+
 BIN = $(BUILD_DIR)/$(TOPNAME)
 BIN_GDB = $(BUILD_DIR)/$(TOPNAME)_gdb
+NPC_ARGS ?=
 
 # project source
 VSRCS = $(shell find $(abspath $(BUILD_DIR)) -name "*.v" -or -name "*.sv")
@@ -57,6 +63,13 @@ sim: $(VSRCS) $(CSRCS)
 		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))\
 		--trace-fst
 
+run: sim
+	@mkdir -p $(BUILD_DIR)
+	@$(abspath $(BIN)) $(NPC_ARGS)
+
+gdb: sim-gdb
+	@mkdir -p $(BUILD_DIR)
+	@gdb -ex "set auto-load safe-path $(abspath $(BUILD_DIR))" --args $(abspath $(BIN_GDB)) $(NPC_ARGS)
 
 sim-gdb: $(VSRCS) $(CSRCS)
 	@rm -rf $(OBJ_DIR)

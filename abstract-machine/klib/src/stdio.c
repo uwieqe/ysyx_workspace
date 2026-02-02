@@ -6,16 +6,18 @@
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 
 int printf(const char *fmt, ...) {
-  panic("Not implemented");
+  char buffer[1024];
+  va_list ap;
+  va_start(ap, fmt);
+  vsprintf(buffer, fmt, ap);
+  va_end(ap);
+  for (const char *p = buffer; *p; p++) {
+    putch(*p);
+  }
+  return 0;
 }
 
 int vsprintf(char *out, const char *fmt, va_list ap) {
-  panic("Not implemented");
-}
-
-int sprintf(char *out, const char *fmt, ...) {
-  va_list ap;
-  va_start(ap, fmt);
   for(size_t i = 0 ,j = 0 ;; i++, j++) {
     if(fmt[j] == '%') {
       j++;
@@ -58,11 +60,17 @@ int sprintf(char *out, const char *fmt, ...) {
     }else {
       out[i] = fmt[j];
     }
-    if(fmt[i] == '\0') {
+    if(fmt[j] == '\0') {
       break;
     }
   }
-  va_end(ap);
+  return 0;
+}
+
+int sprintf(char *out, const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  vsprintf(out, fmt, ap);
   return 0;
 }
 
