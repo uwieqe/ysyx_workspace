@@ -1,5 +1,5 @@
 {
-  description = "NEMU and AM with FHS environment";
+  description = "NPC NEMU AM with FHS environment";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
@@ -10,14 +10,21 @@
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
   in {
-    # FHS 环境（有 /bin/echo）
     packages.${system}.default = pkgs.buildFHSEnv {
       name = "nemu-am";
 
       targetPkgs = pkgs:
         with pkgs; [
+          # 基础工具
           bash
-          coreutils # 提供 /bin/echo
+          coreutils
+          findutils
+          gnugrep
+          gnused
+          which
+          curl
+
+          # C/C++ 工具链
           gcc
           gnumake
 
@@ -25,13 +32,26 @@
           pkgsCross.riscv32-embedded.buildPackages.gcc
           pkgsCross.riscv32-embedded.buildPackages.binutils
 
+          # Java（Mill wrapper 需要）
+          jdk17
+
+          # Scala 依赖管理
+          coursier
+
+          # Verilog 工具
+          verilator
+          gtkwave
+          circt
+
           # 解析工具
           bison
           flex
 
-          # 库
+          # 开发库
           readline
           ncurses
+          zlib
+          zlib.dev
 
           # 开发工具
           git
@@ -39,24 +59,55 @@
         ];
 
       profile = ''
-        export PS1="\[\e[1;33m\][nemu-am]\[\e[0m\] \w\$ "
+        export PS1="\[\e[1;33m\][ysyx-dev]\[\e[0m\] \w\$ "
+
+        # RISC-V 工具链
         export CROSS_COMPILE=riscv32-none-elf-
+
+        # 环境变量
         export NEMU_HOME="$PWD/nemu"
         export AM_HOME="$PWD/abstract-machine"
+        export NPC_HOME="$PWD/npc"
 
-        echo "NEMU + AM ready"
-        echo "CROSS_COMPILE=$CROSS_COMPILE"
+        # Java
+        export JAVA_HOME="${pkgs.jdk17}"
+        export PATH="$JAVA_HOME/bin:$PATH"
+
+        # Chisel/CIRCT
+        export CHISEL_FIRTOOL_PATH="${pkgs.circt}/bin"
+
+        # Mill 缓存
+        export MILL_DOWNLOAD_PATH="$HOME/.cache/mill/download"
+        mkdir -p "$MILL_DOWNLOAD_PATH"
+
+        # Coursier 缓存
+        export COURSIER_CACHE="$HOME/.cache/coursier"
+        mkdir -p "$COURSIER_CACHE"
+
+        # Ivy2 缓存
+        export IVY2_CACHE_DIR="$HOME/.ivy2/cache"
+        mkdir -p "$IVY2_CACHE_DIR"
+
+        echo "=========================================="
+        echo "YSYX 开发环境已加载"
+        echo ""
+        echo "工具版本："
+        echo "  GCC:       $(gcc --version | head -n1)"
+        echo "  RISC-V:    $(riscv32-none-elf-gcc --version 2>/dev/null | head -n1 || echo 'Not found')"
+        echo "  Java:      $(java -version 2>&1 | head -n1)"
+        echo "  Verilator: $(verilator --version | head -n1)"
+        echo ""
+        echo "Mill 配置："
+        echo "  使用项目的 ./mill wrapper"
+        echo "  版本由 .mill-version 控制"
+        echo "  缓存目录: $MILL_DOWNLOAD_PATH"
+        echo ""
+        echo "首次运行 ./mill 会自动下载（约 70MB）"
+        echo "后续运行将使用缓存"
+        echo "=========================================="
       '';
 
       runScript = "bash";
-    };
-
-    # 也提供 nix develop（自动调用 nix run）
-    devShells.${system}.default = pkgs.mkShell {
-      shellHook = ''
-        echo "Entering FHS environment..."
-        exec nix run
-      '';
     };
   };
 }
