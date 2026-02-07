@@ -17,6 +17,7 @@
         with pkgs; [
           # 基础工具
           bash
+          bear
           coreutils
           findutils
           gnugrep
@@ -26,6 +27,9 @@
 
           # C/C++ 工具链
           gcc
+          glibc
+          glibc.dev
+          linuxHeaders
           gnumake
 
           # RISC-V 工具链
@@ -43,12 +47,17 @@
           gtkwave
           circt
 
+          # SDL2 库
+          SDL2
+          SDL2.dev
+
           # 解析工具
           bison
           flex
 
           # 开发库
           readline
+          readline.dev
           ncurses
           zlib
           zlib.dev
