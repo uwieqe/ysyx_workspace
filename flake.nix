@@ -61,6 +61,7 @@
           ncurses
           zlib
           zlib.dev
+          ffmpeg
 
           # 开发工具
           git
