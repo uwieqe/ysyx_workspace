@@ -4,10 +4,13 @@
 void __am_timer_init() {}
 
 void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
-  uint32_t hi, lo;
-  hi = inl(RTC_ADDR + 4); /* read high */
-  lo = inl(RTC_ADDR);     /* read low  */
-  uptime->us = (uint64_t)lo | ((uint64_t)hi << 32);
+  uint32_t hi1, hi2, lo;
+  do {
+    hi1 = inl(RTC_ADDR + 4); // high
+    lo = inl(RTC_ADDR);      // low
+    hi2 = inl(RTC_ADDR + 4); // high again
+  } while (hi1 != hi2); /* read low  */
+  uptime->us = (uint64_t)lo | ((uint64_t)hi1 << 32);
 }
 
 void __am_timer_rtc(AM_TIMER_RTC_T *rtc) {

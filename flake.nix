@@ -69,6 +69,11 @@
         ];
 
       profile = ''
+        if [ -n "''${YSYX_PROFILE_LOADED-}" ]; then
+          return
+        fi
+        export YSYX_PROFILE_LOADED=1
+
         export PS1="\[\e[1;33m\][ysyx-dev]\[\e[0m\] \w\$ "
 
         # RISC-V 工具链
