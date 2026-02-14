@@ -14,9 +14,11 @@
 ***************************************************************************************/
 
 #include "local-include/reg.h"
+#include "macro.h"
 #include <cpu/cpu.h>
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
+#include <stdbool.h>
 
 #define R(i) gpr(i)
 #define Mr vaddr_read
@@ -40,6 +42,7 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
   int rs1 = BITS(i, 19, 15);
   int rs2 = BITS(i, 24, 20);
   *rd     = BITS(i, 11, 7);
+  int opcode = BITS(i, 6, 0);
   switch (type) {
     case TYPE_R: src1R(); src2R();         break;
     case TYPE_I: src1R();          immI(); break;
@@ -50,6 +53,11 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
     case TYPE_N: break;
     default: panic("unsupported type = %d", type);
   }
+  if(*rd == 0 && rs1==1 && *imm == 0 && opcode == 0x67)
+    s->isa.isret = true;
+  else
+    s->isa.isret = false;
+
 }
 
 static int decode_exec(Decode *s) {
@@ -75,7 +83,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("0100000 ????? ????? 101 ????? 00100 11", srai   , I, R(rd) = (sword_t)src1 >> (imm & 0x1f));
 
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal    , J, R(rd) = s->snpc; s->dnpc = s->pc + imm);
-  INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr   , I, {word_t t = src1 + imm; R(rd) = s->snpc; s->dnpc = t & ~1;}); // low bit zero
+  INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr   , I, {word_t t = src1 + imm; R(rd) = s->snpc; s->dnpc = t & ~1; }); // low bit zero
 
   INSTPAT("??????? ????? ????? 000 ????? 00000 11", lb     , I, R(rd) = (sword_t)(int8_t)Mr(src1 + imm, 1));
   INSTPAT("??????? ????? ????? 001 ????? 00000 11", lh     , I, R(rd) = (sword_t)(int16_t)Mr(src1 + imm, 2));
@@ -123,6 +131,7 @@ static int decode_exec(Decode *s) {
   INSTPAT_END();
 
   R(0) = 0; // reset $zero to 0
+
 
   return 0;
 }

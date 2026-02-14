@@ -39,6 +39,13 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
     log_write("%s\n", _this->logbuf);
   }
 #endif
+#ifdef CONFIG_FTRACE
+  void log_fname(vaddr_t pc);
+  void log_fret(Decode * s, vaddr_t pc);
+  log_fname(dnpc);
+  log_fret(_this, dnpc);
+#endif
+
   if (g_print_step) {
     IFDEF(CONFIG_ITRACE, puts(_this->logbuf));
   }
