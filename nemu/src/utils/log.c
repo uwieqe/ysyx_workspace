@@ -14,6 +14,7 @@
  ***************************************************************************************/
 
 #include "cpu/decode.h"
+#include "debug.h"
 #include "macro.h"
 #include "stdio.h"
 #include "utils.h"
@@ -42,54 +43,68 @@ bool log_enable() {
                 false);
 }
 
-extern char *elf_file;
-extern Elf32_Shdr symtab;
-extern Elf32_Shdr strtab;
-static int fcount = 0;
+typedef struct {
+  vaddr_t spc;
+  vaddr_t epc;
+  char name[128];
+} Ftraceframe;
+extern Ftraceframe ftracetab[128];
+extern int frame_size;
+static int frame_stack_idx = 0;
 
-void log_fname(vaddr_t pc) {
-  if (elf_file == NULL) {
-    Log("No elf is given.");
-    return;
+typedef struct {
+  int tabidx;
+  vaddr_t return_pc;
+} Callinfo;
+
+#define STACK_SIZE 1024
+Callinfo callstack[STACK_SIZE];
+
+static int find_func_addr(vaddr_t addr) {
+  for (int i = 0; i < frame_size; i++) {
+    if (addr >= ftracetab[i].spc && addr < ftracetab[i].epc)
+      return i;
   }
-
-  FILE *fpsym = fopen(elf_file, "rb");
-  FILE *fpstr = fopen(elf_file, "rb");
-  Assert(fpsym, "Can not open '%s'", elf_file);
-
-  Elf32_Sym sym;
-  char *name;
-  char *str = malloc(strtab.sh_size);
-  fseek(fpstr, strtab.sh_offset, SEEK_SET);
-  fread(str, strtab.sh_size, 1, fpstr);
-
-  fseek(fpsym, symtab.sh_offset, SEEK_SET);
-  int n = symtab.sh_size / symtab.sh_entsize;
-  for (int i = 0; i < n; i++) {
-    fread(&sym, sizeof(sym), 1, fpsym);
-    if (sym.st_value == pc && ELF32_ST_TYPE(sym.st_info) == STT_FUNC) {
-      name = str + sym.st_name;
-      log_write(FMT_WORD ":", pc);
-      for (int j = 0; j < fcount; j++) {
-        log_write("  ");
-      }
-      log_write("call : %s\n", name);
-      fcount++;
-    }
-  }
-  free(str);
-  fclose(fpstr);
-  fclose(fpsym);
+  return -1;
 }
 
-void log_fret(Decode *s, vaddr_t pc) {
+//static int find_ret_addr(vaddr_t addr) {
+//  Assert(frame_stack_idx > 0, "wtf!!! there are not any info in callstack");
+//  for (int i = 0; i < frame_stack_idx; i++) {
+//    if (addr == callstack[i].return_pc)
+//      return callstack[i].tabidx;
+//  }
+//  return -1;
+//}
+
+void log_ftrace(Decode *s) {
+
+  vaddr_t pc = s->pc;
+  vaddr_t fpc = s->dnpc;
+  vaddr_t rpc = s->snpc;
+
   if (s->isa.isret) {
-    fcount--;
-    log_write(FMT_WORD ":", pc);
-    for (int j = 0; j < fcount; j++) {
+    // int retab_idx = find_ret_addr(fpc);
+    int retab_idx = find_func_addr(pc);
+    log_write("0x" FMT_WORD "", pc);
+    for (int i = 0; i < frame_stack_idx - 1; i++) {
       log_write("  ");
     }
-    log_write("ret\n");
+    log_write("ret : %s [" FMT_WORD "]\n", ftracetab[retab_idx].name,
+              ftracetab[retab_idx].spc);
+    frame_stack_idx--;
+  } else if (s->isa.iscall) {
+    int ctab_idx = find_func_addr(fpc);
+    log_write("0x" FMT_WORD "", pc);
+    for (int i = 0; i < frame_stack_idx; i++) {
+      log_write("  ");
+    }
+    log_write("call : %s [" FMT_WORD "]\n", ftracetab[ctab_idx].name,
+              ftracetab[ctab_idx].spc);
+    Assert(frame_stack_idx < STACK_SIZE, "stack too small");
+    callstack[frame_stack_idx].return_pc = rpc; // no implenment pop stack well
+    callstack[frame_stack_idx].tabidx = ctab_idx;
+    frame_stack_idx++;
   }
 }
 

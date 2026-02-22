@@ -19,6 +19,7 @@
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #define R(i) gpr(i)
 #define Mr vaddr_read
@@ -43,6 +44,7 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
   int rs2 = BITS(i, 24, 20);
   *rd     = BITS(i, 11, 7);
   int opcode = BITS(i, 6, 0);
+  int fun3 = BITS(i, 14, 12);
   switch (type) {
     case TYPE_R: src1R(); src2R();         break;
     case TYPE_I: src1R();          immI(); break;
@@ -53,11 +55,20 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
     case TYPE_N: break;
     default: panic("unsupported type = %d", type);
   }
-  if(*rd == 0 && rs1==1 && *imm == 0 && opcode == 0x67)
+  #ifdef CONFIG_FTRACE
+  if(*rd == 0 && rs1==1 && *imm == 0 && opcode == 0x67 && fun3 == 0){
     s->isa.isret = true;
-  else
+  }
+  else{
     s->isa.isret = false;
-
+  }
+  if(*rd == 1 && ( ( opcode == 0x67 && fun3 == 0 ) || opcode == 0b1101111)){
+    s->isa.iscall = true;
+  }
+  else{
+    s->isa.iscall = false;
+  }
+  #endif /* ifdef CONFIG_FTRACE */
 }
 
 static int decode_exec(Decode *s) {

@@ -18,6 +18,7 @@
 #include <memory/paddr.h>
 #include <elf.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void init_rand();
 void init_log(const char *log_file);
@@ -53,8 +54,6 @@ static char *img_file = NULL;
 char *elf_file = NULL;
 static int difftest_port = 1234;
 
-Elf32_Shdr symtab;
-Elf32_Shdr strtab;
 
 static long load_img() {
   if (img_file == NULL) {
@@ -78,6 +77,15 @@ static long load_img() {
   return size;
 }
 
+typedef struct{
+  vaddr_t spc;
+  vaddr_t epc;
+  char name[128];
+} Ftraceframe;
+
+Ftraceframe ftracetab[128];
+int frame_size = 0;
+
 static long load_elf() {
   if (elf_file == NULL) {
     Log("No elf is given.");
@@ -97,28 +105,48 @@ static long load_elf() {
   Elf32_Ehdr elf_head;
   fread(&elf_head, sizeof(elf_head), 1, fp);
 
-  Log("progtams off = %d", elf_head.e_phoff);
-  Log("section off = %d", elf_head.e_shoff);
-
+  Elf32_Shdr *shdr = malloc(elf_head.e_shnum*sizeof(Elf32_Shdr));
+  
   fseek(fp, elf_head.e_shoff, SEEK_SET);
-  for (int i = 0; i < elf_head.e_shnum; i++) {
-    fread(&symtab, sizeof(symtab), 1, fp);
-    if (symtab.sh_type == SHT_SYMTAB) {
-      break;
-    }
-  }
-  for (int i = 0; i < elf_head.e_shnum; i++) {
-    fread(&strtab, sizeof(strtab), 1, fp);
-    if (strtab.sh_type == SHT_STRTAB) {
-      break;
-    }
-  }
+  fread(shdr, elf_head.e_shentsize, elf_head.e_shnum,fp);
+
+  int sym_idx = -1;
+  for (int i=0; i<elf_head.e_shnum; i++)
+    if (shdr[i].sh_type == SHT_SYMTAB) { sym_idx=i; break; }
+  Assert(sym_idx >= 0, "No .symtab found");
+
+  Elf32_Shdr symtab = shdr[sym_idx];
+  Elf32_Shdr strtab = shdr[symtab.sh_link];
+    
   Assert(strtab.sh_type == SHT_STRTAB && symtab.sh_type == SHT_SYMTAB,
          "Strtab or symtab read failed!");
 
+  Elf32_Sym sym;
+  char *name;
+  char *str = malloc(strtab.sh_size);
+  fseek(fp, strtab.sh_offset, SEEK_SET);
+  fread(str, strtab.sh_size, 1, fp);
+
+  fseek(fp, symtab.sh_offset, SEEK_SET);
+  int n = symtab.sh_size / symtab.sh_entsize;
+  for (int i = 0; i < n; i++) {
+    fread(&sym,sizeof(sym),1,fp);
+    if(ELF32_ST_TYPE(sym.st_info) == STT_FUNC)
+    {
+      name = str + sym.st_name;
+      snprintf(ftracetab[frame_size].name,128,"%s",name);
+      ftracetab[frame_size].spc = sym.st_value; 
+      ftracetab[frame_size].epc = sym.st_value + sym.st_size;
+      Assert(frame_size<128, "Too many functions");
+      frame_size++; 
+    }
+  }
+
+
+  free(shdr);
+  free(str);
   fclose(fp);
   return size;
-  return 0;
 }
 
 static int parse_args(int argc, char *argv[]) {

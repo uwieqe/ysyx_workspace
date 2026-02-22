@@ -40,10 +40,8 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
   }
 #endif
 #ifdef CONFIG_FTRACE
-  void log_fname(vaddr_t pc);
-  void log_fret(Decode * s, vaddr_t pc);
-  log_fname(dnpc);
-  log_fret(_this, dnpc);
+  void log_ftrace(Decode *s);
+  log_ftrace(_this);
 #endif
 
   if (g_print_step) {
