@@ -43,6 +43,7 @@ bool log_enable() {
                 false);
 }
 
+#ifdef CONFIG_FTRACE
 typedef struct {
   vaddr_t spc;
   vaddr_t epc;
@@ -68,14 +69,14 @@ static int find_func_addr(vaddr_t addr) {
   return -1;
 }
 
-//static int find_ret_addr(vaddr_t addr) {
-//  Assert(frame_stack_idx > 0, "wtf!!! there are not any info in callstack");
-//  for (int i = 0; i < frame_stack_idx; i++) {
-//    if (addr == callstack[i].return_pc)
-//      return callstack[i].tabidx;
-//  }
-//  return -1;
-//}
+// static int find_ret_addr(vaddr_t addr) {
+//   Assert(frame_stack_idx > 0, "wtf!!! there are not any info in callstack");
+//   for (int i = 0; i < frame_stack_idx; i++) {
+//     if (addr == callstack[i].return_pc)
+//       return callstack[i].tabidx;
+//   }
+//   return -1;
+// }
 
 void log_ftrace(Decode *s) {
 
@@ -107,5 +108,6 @@ void log_ftrace(Decode *s) {
     frame_stack_idx++;
   }
 }
+#endif
 
 #endif

@@ -24,6 +24,7 @@
           gnused
           which
           curl
+          openssh
 
           # C/C++ 工具链
           gcc
@@ -63,6 +64,9 @@
           zlib.dev
           ffmpeg
 
+          # 模拟器相关
+          dtc
+
           # 开发工具
           git
           gdb
@@ -73,6 +77,21 @@
           return
         fi
         export YSYX_PROFILE_LOADED=1
+
+        # 修复 SSH 符号链接权限问题
+        if [ -L "$HOME/.ssh/config" ]; then
+          # 如果 config 是符号链接，复制真实内容
+          SSH_CONFIG_TEMP=$(mktemp)
+          cat "$HOME/.ssh/config" > "$SSH_CONFIG_TEMP"
+          rm "$HOME/.ssh/config"
+          mv "$SSH_CONFIG_TEMP" "$HOME/.ssh/config"
+          chmod 600 "$HOME/.ssh/config"
+        fi
+
+        # 确保其他 SSH 文件权限正确
+        chmod 700 "$HOME/.ssh" 2>/dev/null || true
+        chmod 600 "$HOME/.ssh"/id_* 2>/dev/null || true
+        chmod 644 "$HOME/.ssh/known_hosts" 2>/dev/null || true
 
         export PS1="\[\e[1;33m\][ysyx-dev]\[\e[0m\] \w\$ "
 
@@ -109,6 +128,7 @@
         echo "工具版本："
         echo "  GCC:       $(gcc --version | head -n1)"
         echo "  RISC-V:    $(riscv32-none-elf-gcc --version 2>/dev/null | head -n1 || echo 'Not found')"
+        echo "  SSH:       $(ssh -V 2>&1 | head -n1)"
         echo "  Java:      $(java -version 2>&1 | head -n1)"
         echo "  Verilator: $(verilator --version | head -n1)"
         echo ""

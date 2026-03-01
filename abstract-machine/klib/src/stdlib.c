@@ -27,9 +27,11 @@ int atoi(const char *nptr) {
   return x;
 }
 
+#if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
 #define HEAP_SIZE (4096 * 1024) // 4MB
 static uint8_t heap_area[HEAP_SIZE];
 static size_t heap_used = 0;
+#endif
 
 void *malloc(size_t size) {
   // On native, malloc() will be called during initializaion of C runtime.
