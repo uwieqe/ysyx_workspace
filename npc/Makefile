@@ -11,6 +11,7 @@ VERILATOR_CFLAGS += -MMD --build -cc  \
 VERILATOR_GDB_FLAGS = -MMD --build -cc  \
 				-O3 --x-assign fast --x-initial fast --noassert \
 				-CFLAGS "$(CFLAGS) -g -ggdb3 -O3 -DDEBUG"
+LDLIBS = -lreadline 
 				
 
 TOPNAME ?= cpuTop
@@ -21,7 +22,7 @@ OBJ_DIR = $(BUILD_DIR)/obj_dir
 
 BIN = $(BUILD_DIR)/$(TOPNAME)
 BIN_GDB = $(BUILD_DIR)/$(TOPNAME)_gdb
-NPC_ARGS ?=
+NPC_ARGS ?=  
 
 # project source
 VSRCS = $(shell find $(abspath $(BUILD_DIR)) -name "*.v" -or -name "*.sv")
@@ -61,7 +62,7 @@ sim: $(VSRCS) $(CSRCS)
 	$(VERILATOR) $(VERILATOR_CFLAGS) \
 		--top-module $(TOPNAME) $^ \
 		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))\
-		--trace-fst
+		--trace-fst -LDFLAGS "$(LDLIBS)"
 
 run: sim
 	@mkdir -p $(BUILD_DIR)
@@ -77,6 +78,6 @@ sim-gdb: $(VSRCS) $(CSRCS)
 		$(VERILATOR_GDB_FLAGS) \
         --top-module $(TOPNAME) $^ \
         --Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN_GDB))\
-        --trace-fst
+        --trace-fst -LDFLAGS "$(LDLIBS)"
 
 -include ../Makefile

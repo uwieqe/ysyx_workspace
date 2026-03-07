@@ -22,8 +22,8 @@ extern "C" uint32_t pmem_read_ifu(uint32_t address, int len);
 extern "C" uint32_t pmem_read_lsu(uint32_t address, int len);
 extern "C" void pmem_write(uint32_t address, uint32_t data, uint32_t wmask);
 
-extern "C" uint32_t paddr_read(uint32_t address, int len);
-extern "C" void paddr_write(uint32_t address, uint32_t data, uint32_t wmask);
+uint32_t paddr_read(uint32_t address, int len);
+void paddr_write(uint32_t address, uint32_t data, uint32_t wmask);
 
 
 #endif // PMEM_H
