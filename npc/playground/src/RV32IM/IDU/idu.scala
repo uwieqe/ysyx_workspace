@@ -3,6 +3,7 @@ package RV32IM.IDU
 
 import chisel3._
 import chisel3.util._
+import chisel3.util.experimental.decode._
 
 import RV32IM.EXU.exCode
 import RV32IM.EXU.op1Code
@@ -53,13 +54,47 @@ object iduControlBundle {
     }
 }
 
-class decodeBundle extends Bundle{
-    val opcode = UInt(7.W)
+
+object ImmSel extends ChiselEnum{
+  val immI, immS, immB, immU, immJ = Value
+}
+object Op1Sel extends ChiselEnum{
+  val rs1, pc, zero = Value
+}
+object Op2Sel extends ChiselEnum{
+  val rs2, imm, zero = Value
+}
+object WBgprSel extends ChiselEnum{
+  val pc4, alu, load = Value
+}
+object WBpcrSel extends ChiselEnum{
+  val pc4, alu = Value
+}
+object LSSel extends ChiselEnum{
+  val load, store = Value
+}
+
+case class InstructionPattern (
+    name :String,
+    func7:BitPat = BitPat.dontCare(7),
+    func3:BitPat = BitPat.dontCare(3),
+    opcode:BitPat
+  ) extends DecodePattern{
+    require(opcode.getWidth == 7, s"opcode width must be 7, got ${opcode.getWidth} for $name")
+    require(func7.getWidth == 7, s"func7 width must be 7, got ${func7.getWidth} for $name")
+    require(func3.getWidth == 3, s"func3 width must be 3, got ${func3.getWidth} for $name")
+    val genPattern = func7 ## BitPat.dontCare(10) ## func3 ## BitPat.dontCare(5) ## opcode;
+    def bitPat: BitPat = genPattern;
+  }
+
+object 
+
+class decodeParser extends Bundle{
     val rd = UInt(5.W)
     val rs1 = UInt(5.W)
+    val rs1Sel = 
     val rs2 = UInt(5.W)
-    val funct3 = UInt(3.W)
-    val funct7 = UInt(7.W)
+
     val imm = UInt(32.W)
     val immI = UInt(32.W)
     val immS = UInt(32.W)
@@ -68,13 +103,10 @@ class decodeBundle extends Bundle{
     val immJ = UInt(32.W)
     
     
-    def decodePat(instr : UInt) : UInt ={
-        opcode := instr(6,0)
+    def Parser(instr : UInt) : UInt ={
         rd := instr(11,7)
-        funct3 := instr(14,12)
         rs1 := instr(19,15)
         rs2 := instr(24,20)
-        funct7 := instr(31,25)
         // I-type immediate
         immI := Cat(Fill(20, instr(31)), instr(31,20))
         // S-type immediate

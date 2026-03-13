@@ -20,7 +20,6 @@ extern "C" void handle_ebreak() {
 int main(int argc, char **argv) {
   global_core = new NpcCore;
   global_core->init(argc, argv);
-  Log("init finish.");
   global_core->engine_start();
   Log("execute finish");
   int ret = global_core->is_exit_status_bad();

@@ -18,7 +18,7 @@ class gpr extends Module{
         new gprBundle
     }
 
-    val regVec = RegInit(VecInit(Seq.fill(32)(0.U(32.W))))
+    val regVec = RegInit(VecInit(Seq.fill(16)(0.U(32.W))))
     
 
     io.rs1Data := regVec(io.rs1Address)

@@ -1,4 +1,5 @@
 #include "core.h"
+#include "debug.h"
 #include "sdb.h"
 #include "verilated.h"
 #include "verilated_fst_c.h"
@@ -6,12 +7,30 @@
 #include "VcpuTop___024root.h"
 #include "pmem.h"
 #include "utils.h"
+#include <cstddef>
+#include <cstdint>
 #include <getopt.h>
 
 extern bool is_ebreak;
-uint64_t g_nr_guest_inst = 0;
+uint64_t g_nr_guest_inst = 1;
 static uint64_t g_timer = 0; // unit: us
+static void statistic() {
+  IFNDEF(CONFIG_TARGET_AM, setlocale(LC_NUMERIC, ""));
+#define NUMBERIC_FMT MUXDEF(CONFIG_TARGET_AM, "%", "%'") PRIu64
+  Log("host time spent = " NUMBERIC_FMT " us", g_timer);
+  Log("total guest instructions = " NUMBERIC_FMT, g_nr_guest_inst);
+  if (g_timer > 0)
+    Log("simulation frequency = " NUMBERIC_FMT " inst/s",
+        g_nr_guest_inst * 1000000 / g_timer);
+  else
+    Log("Finish running in less than 1 us and can not calculate the simulation "
+        "frequency");
+}
 
+void assert_fail_msg() {
+  reg_display();
+  statistic();
+}
 NpcCore *global_core;
 
 NpcCore::NpcCore() {}
@@ -57,6 +76,17 @@ void NpcCore::init(int argc, char **argv) {
     Log("Using default image.");
   }
   pmem = guest_to_host(PMEM_BASE);
+  void init_log(const char *log_file);
+  if (log_file) {
+    init_log(log_file);
+  } else {
+    init_log("log.txt");
+  }
+  if (diff_en) {
+    Assert(ref_so, "no ref");
+    void init_difftest(char *ref_so_file, long img_size, int port);
+    init_difftest(ref_so, sizeof(pmem), 1234);
+  }
   welcome();
 }
 
@@ -83,6 +113,8 @@ void NpcCore::sdb_main_loop() {
   init_wp_pool();
   void init_regex();
   init_regex();
+  void init_disasm();
+  init_disasm();
   sdb_mainloop();
 }
 
@@ -99,14 +131,42 @@ void NpcCore::cpu_exec(uint64_t n) {
   }
 
   uint64_t timer_start = get_time();
+  char logbuf[128];
+  char *p;
+
   for (uint64_t i = 0; i < n; i++) {
     g_nr_guest_inst++;
+    // itrace
+    if (trace_en) {
+      p = logbuf;
+      p += snprintf(p, sizeof(logbuf), FMT_WORD ":", top->io_pc);
+      int ilen = 4; // no suport other lenth yet
+      uint8_t *inst = (uint8_t *)&top->io_instr;
+      for (int i = ilen - 1; i >= 0; i--) {
+        p += snprintf(p, 4, " %02x", inst[i]);
+      }
+      p += snprintf(p, 4, "  ");
+
+      void disassemble(char *str, int size, uint64_t pc, uint8_t *code,
+                       int nbyte);
+      disassemble(p, logbuf + sizeof(logbuf) - p, top->io_pc,
+                  (uint8_t *)&top->io_instr, ilen);
+
+      log_write("%s\n", logbuf);
+    }
+    if (diff_en) {
+      void difftest_step(vaddr_t pc, vaddr_t npc);
+      difftest_step(top->io_pc, top->io_pc + 4);
+    }
     single_cycle();
     if (is_ebreak) {
       set_npc_state(NPC_END, top->io_pc, get_gpr(top, 10));
       break;
     }
   }
+
+  uint64_t timer_end = get_time();
+  g_timer += timer_end - timer_start;
 
   switch (npc_state.state) {
   case NPC_RUNNING:
@@ -122,7 +182,8 @@ void NpcCore::cpu_exec(uint64_t n) {
                     : ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
         npc_state.halt_pc);
     // fall through
-  case NPC_QUIT:;
+  case NPC_QUIT:
+    statistic();
   default:
     break;
   }
@@ -166,10 +227,11 @@ void NpcCore::parser_args(int argc, char **argv) {
       {"wave", required_argument, NULL, 'w'},
       {"image", required_argument, NULL, 'i'},
       {"help", no_argument, NULL, 'h'},
+      {"trace", no_argument, NULL, 't'},
       {0, 0, NULL, 0},
   };
   int o;
-  while ((o = getopt_long(argc, argv, "bl:d:p:w:i:h", table, NULL)) != -1) {
+  while ((o = getopt_long(argc, argv, "bl:d:p:w:i:ht", table, NULL)) != -1) {
     switch (o) {
     case 'b':
       TODO();
@@ -179,7 +241,8 @@ void NpcCore::parser_args(int argc, char **argv) {
       log_file = optarg;
       break;
     case 'd':
-      TODO();
+      diff_en = true;
+      ref_so = optarg;
       break;
     case 'p':
       TODO();
@@ -190,6 +253,9 @@ void NpcCore::parser_args(int argc, char **argv) {
       break;
     case 'i':
       image_file = optarg;
+      break;
+    case 't':
+      trace_en = true;
       break;
     case 'h':
     default:
@@ -208,7 +274,17 @@ void NpcCore::parser_args(int argc, char **argv) {
 }
 
 void NpcCore::welcome() {
-  Log("Trace: %s", ANSI_FMT("OFF", ANSI_FG_RED));
+  if(diff_en)
+    Log("Differential testing enabled with reference image %s. "
+        "This will significantly reduce the performance. "
+        "If it is not necessary, you can turn it off in menuconfig.",
+        ref_so);
+  if(trace_en){
+    Log("Trace: %s", ANSI_FMT("ON", ANSI_FG_GREEN));
+    Log("Instruction trace enabled. This will significantly reduce the "
+        "performance. If it is not necessary, you can turn it off in menuconfig.");
+    }else{Log("Trace: %s", ANSI_FMT("OFF", ANSI_FG_RED));}
+  
   // Log("Build time: %s, %s", __TIME__, __DATE__);
   printf("Welcome to riscv32e-NPC!\n");
   printf("For help, type \"help\"\n");

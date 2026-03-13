@@ -7,14 +7,9 @@
 #include "utils.h"
 #include <cstdint>
 
+inline uint32_t get_pc(VcpuTop *top) { return top->io_pc; }
 
-inline uint32_t get_pc(VcpuTop *top) {
-  return top->io_pc;
-}
-
-inline uint32_t get_inst(VcpuTop *top){
-  return top->io_instr;
-}
+inline uint32_t get_inst(VcpuTop *top) { return top->io_instr; }
 
 inline uint32_t get_gpr(VcpuTop *top, int n) {
   if (n == 0)
@@ -52,37 +47,37 @@ inline uint32_t get_gpr(VcpuTop *top, int n) {
   case 15:
     return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_15;
   case 16:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_16;
-  case 17:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_17;
-  case 18:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_18;
-  case 19:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_19;
-  case 20:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_20;
-  case 21:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_21;
-  case 22:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_22;
-  case 23:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_23;
-  case 24:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_24;
-  case 25:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_25;
-  case 26:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_26;
-  case 27:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_27;
-  case 28:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_28;
-  case 29:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_29;
-  case 30:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_30;
-  case 31:
-    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_31;
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_16;
+    //  case 17:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_17;
+    //  case 18:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_18;
+    //  case 19:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_19;
+    //  case 20:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_20;
+    //  case 21:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_21;
+    //  case 22:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_22;
+    //  case 23:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_23;
+    //  case 24:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_24;
+    //  case 25:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_25;
+    //  case 26:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_26;
+    //  case 27:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_27;
+    //  case 28:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_28;
+    //  case 29:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_29;
+    //  case 30:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_30;
+    //  case 31:
+    //    return root->cpuTop__DOT__wbu__DOT__gprReg__DOT__regVec_31;
   default:
     return 0;
   }
@@ -112,11 +107,14 @@ private:
   char *image_file = nullptr;
   char *wave_file = nullptr;
   char *log_file = nullptr;
+  char *ref_so = nullptr;
   uint8_t *pmem;
   bool batch_mode = false;
+  bool diff_en = false;
+  bool trace_en = false;
   NPCState npc_state = {NPC_STOP, 0, 0};
 };
 
-extern NpcCore * global_core;
+extern NpcCore *global_core;
 
 #endif
