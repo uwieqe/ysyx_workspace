@@ -55,8 +55,10 @@ object iduControlBundle {
 }
 
 
+
+
 object ImmSel extends ChiselEnum{
-  val immI, immS, immB, immU, immJ = Value
+  val I, S, B, U, J = Value
 }
 object Op1Sel extends ChiselEnum{
   val rs1, pc, zero = Value
@@ -64,18 +66,51 @@ object Op1Sel extends ChiselEnum{
 object Op2Sel extends ChiselEnum{
   val rs2, imm, zero = Value
 }
+object OpfSel extends ChiselEnum{
+  val add, mul, dev = Value
+}
 object WBgprSel extends ChiselEnum{
   val pc4, alu, load = Value
 }
 object WBpcrSel extends ChiselEnum{
   val pc4, alu = Value
 }
+object LSMemLen extends ChiselEnum{
+  val W, U, B = Value
+}
 object LSSel extends ChiselEnum{
-  val load, store = Value
+  val load, store, none= Value
+}
+class WBBundle extends Bundle{
+  val gprSel = WBgprSel()
+  val pcSel = WBpcrSel()
+  val rd = UInt(5.W)
+  val rs1  = UInt(5.W)
+  val rs2  = UInt(5.W)
+}
+class EXBundle extends Bundle{
+  val op1Sel = Op1Sel()
+  val op2Sel = Op2Sel()
+  val opfSel = OpfSel()
+}
+class LSBundle extends Bundle{
+  val lsSel = LSSel()
+  val memlen = LSMemLen()
 }
 
+case class SelCtrl(
+  immType: ImmSel.Type = ImmSel.I,
+  op1Sel: Op1Sel.Type = Op1Sel.rs1,
+  op2Sel: Op2Sel.Type = Op2Sel.rs2,
+  opfSel: OpfSel.Type = OpfSel.add,
+  wbGprSel: WBgprSel.Type = WBgprSel.alu,
+  wbPcSel: WBpcrSel.Type = WBpcrSel.pc4,
+  lsMemLen: LSMemLen.Type = LSMemLen.W,
+  lsSel: LSSel.Type = LSSel.none
+)
 case class InstructionPattern (
     name :String,
+    sel : SelCtrl,
     func7:BitPat = BitPat.dontCare(7),
     func3:BitPat = BitPat.dontCare(3),
     opcode:BitPat
@@ -87,13 +122,19 @@ case class InstructionPattern (
     def bitPat: BitPat = genPattern;
   }
 
-object 
+object Immfield extends DecodeField[InstructionPattern, ImmSel.Type]{
+  def name: String = "imm"
+  def chiselType: ImmSel.Type = ImmSel()
+  def genTable(op: InstructionPattern): BitPat = BitPat(op.sel.immType.litValue.U(ImmSel.getWidth.W))
+}
+
 
 class decodeParser extends Bundle{
     val rd = UInt(5.W)
     val rs1 = UInt(5.W)
-    val rs1Sel = 
+    val rs1Sel = Op1Sel()
     val rs2 = UInt(5.W)
+    val rs2Sel = Op2Sel()
 
     val imm = UInt(32.W)
     val immI = UInt(32.W)
@@ -101,7 +142,7 @@ class decodeParser extends Bundle{
     val immB = UInt(32.W)
     val immU = UInt(32.W)
     val immJ = UInt(32.W)
-    
+    val immSel = ImmSel()
     
     def Parser(instr : UInt) : UInt ={
         rd := instr(11,7)
@@ -117,15 +158,15 @@ class decodeParser extends Bundle{
         immU := Cat(instr(31,12), Fill(12, 0.U))
         // J-type immediate
         immJ := Cat(Fill(11, instr(31)), instr(31), instr(19,12), instr(20), instr(30,21), 0.U(1.W))
-        imm := MuxLookup(opcode ,0.U)(Seq(
-             "b1100111".U -> immI // JALR
-            ,"b1101111".U -> immJ // JAL
-            ,"b0010011".U -> immI // OP-IMM
-            ,"b0000011".U -> immI // LOAD
-            ,"b0100011".U -> immS // STORE
-            ,"b0110111".U -> immU // LUI
+        imm := MuxLookup(immSel ,0.U)(Seq(
+            ImmSel.J-> immJ             
+            ,ImmSel.I-> immI
+            ,ImmSel.B-> immB
+            ,ImmSel.S-> immS
+            ,ImmSel.U-> immU
             ))
-        opcode
+        imm
+
         
     }
 }
